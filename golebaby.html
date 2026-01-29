@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Fiszki & Tryb Kart</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet" />
+
+    <style>
+      :root {
+        --glass: rgba(20, 20, 30, 0.65);
+        --border: rgba(255, 255, 255, 0.15);
+        --accent: #6366f1;
+      }
+
+      body {
+        min-height: 100vh;
+        background: radial-gradient(circle at top, #111827, #020617);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-family: system-ui;
+      }
+
+      .glass {
+        background: var(--glass);
+        backdrop-filter: blur(22px);
+        border: 1px solid var(--border);
+        border-radius: 28px;
+        padding: 2.5rem;
+        width: 860px;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+
+      .counter {
+        position: fixed;
+        left: 24px;
+        top: 24px;
+        font-size: 14px;
+        opacity: 0.7;
+      }
+
+      .eng {
+        font-size: 13px;
+        letter-spacing: 2px;
+        opacity: 0.5;
+        text-transform: uppercase;
+        transition: opacity 0.2s ease;
+      }
+
+      .pl {
+        font-size: 40px;
+        font-weight: 700;
+        margin: 1rem 0 2rem;
+      }
+
+      input {
+        background: rgba(255, 255, 255, 0.15) !important;
+        border: none !important;
+        color: white !important;
+        font-size: 20px !important;
+        border-radius: 14px !important;
+      }
+
+      input.is-invalid {
+        animation: shake 0.25s;
+      }
+
+      @keyframes shake {
+        0% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-5px);
+        }
+        75% {
+          transform: translateX(5px);
+        }
+        100% {
+          transform: translateX(0);
+        }
+      }
+
+      /* ===== TOGGLE ===== */
+      .toggle {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .toggle input {
+        display: none;
+      }
+
+      .slider {
+        width: 46px;
+        height: 24px;
+        background: #374151;
+        border-radius: 999px;
+        position: relative;
+        transition: 0.25s;
+      }
+
+      .slider::after {
+        content: "";
+        width: 18px;
+        height: 18px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        transition: 0.25s;
+      }
+
+      .toggle input:checked + .slider {
+        background: var(--accent);
+      }
+
+      .toggle input:checked + .slider::after {
+        transform: translateX(22px);
+      }
+
+      .toggle span {
+        font-size: 14px;
+        opacity: 0.85;
+      }
+
+      /* ===== BUTTON HOLD ===== */
+      .hold-btn {
+        margin-top: 18px;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid var(--border);
+        color: white;
+        border-radius: 14px;
+        padding: 8px 18px;
+        font-size: 14px;
+        cursor: pointer;
+      }
+
+      .hold-btn:active {
+        background: rgba(255, 255, 255, 0.25);
+      }
+
+      /* ===== CARDS ===== */
+      #cardsView {
+        display: none;
+      }
+
+      .cards-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 20px;
+      }
+
+      .card {
+        background: white;
+        color: #111;
+        border-radius: 18px;
+        padding: 22px 14px;
+        text-align: center;
+        cursor: pointer;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+      }
+
+      .card.selected {
+        outline: 3px solid var(--accent);
+      }
+      .card.matched {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .stats {
+        font-size: 14px;
+        opacity: 0.7;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="counter" id="counter"></div>
+
+    <div class="glass text-center">
+      <div class="mb-3 d-flex justify-content-between">
+        <button class="btn btn-outline-light btn-sm" id="flashBtn">
+          📘 Fiszki
+        </button>
+        <button class="btn btn-outline-light btn-sm" id="cardsBtn">
+          🃏 Tryb kart
+        </button>
+      </div>
+
+      <!-- FISZKI -->
+      <div id="flashView">
+        <div class="eng" id="engWord"></div>
+        <div class="pl" id="plWord"></div>
+
+        <input
+          id="answer"
+          class="form-control text-center mb-4"
+          placeholder="Wpisz po angielsku i ENTER"
+          autofocus />
+
+        <!-- TOGGLES -->
+        <div class="d-flex justify-content-center gap-5 mb-2">
+          <label class="toggle">
+            <input type="checkbox" id="hideOnType" />
+            <div class="slider"></div>
+            <span style="font-size: 5px">powpisaniu</span>
+          </label>
+
+          <label class="toggle">
+            <input
+              type="checkbox"
+              id="hideAlways"
+              style="width: 10px; height: 10px" />
+            <div class="slider"></div>
+            <span style="font-size: 5px">Ukrywaj</span>
+          </label>
+        </div>
+
+        <!-- HOLD BUTTON -->
+        <button
+          class="hold-btn"
+          id="holdShow"
+          style="width: 30px; height: 30px"
+          style="font-size: 5px">
+          👁
+        </button>
+
+        <div class="mt-3">
+          <button id="resetBtn" class="btn btn-outline-light btn-sm">
+            🔄 Resetuj
+          </button>
+        </div>
+      </div>
+
+      <!-- KARTY -->
+      <div id="cardsView">
+        <div class="stats mb-2">
+          Dopasowania: <span id="matches">0</span> /
+          <span id="totalPairs">0</span>
+        </div>
+        <div class="cards-grid" id="cardsGrid"></div>
+      </div>
+    </div>
+
+    <script>
+      var tab1 = {
+        amount: "ilość",
+        eliminate: "wyeliminować",
+        healthy: "zdrowy",
+        "healthy diet": "zdrowa dieta",
+        "healthy food": "zdrowe jedzenie",
+        "healthy habits": "zdrowe nawyki",
+        "high-fat food": "żywność o wysokiej zawartości tłuszczu",
+        inactivity: "brak aktywności",
+        "low-fat diet": "dieta niskotłuszczowa",
+        "physical activity": "aktywność fizyczna",
+        "processed food": "przetworzona żywność",
+        reduce: "redukować, zmniejszać",
+        "sleeping patterns": "rytm snu",
+        unhealthy: "niezdrowy",
+        variety: "zróżnicowanie, urozmaicenie",
+
+        "avoid stress": "unikać stresu",
+        "be in good health": "cieszyć się dobrym zdrowiem",
+        "be overweight": "mieć nadwagę",
+        "be fit": "być w dobrej kondycji fizycznej",
+        "be unfit": "być w złej kondycji fizycznej",
+        "breathe smoke": "wdychać dym",
+        "consult a health-care professional":
+          "skonsultować się z lekarzem/lekarką lub innym pracownikiem ochrony zdrowia",
+        "cope with stress": "radzić sobie ze stresem",
+        "cut down on fatty food": "ograniczyć tłuste pokarmy",
+        "cut down on junk food": "ograniczyć niezdrowe jedzenie",
+        "cut out sweets": "wyeliminować słodycze",
+        "do regular exercise": "regularnie ćwiczyć",
+        "take regular exercise": "regularnie ćwiczyć",
+        "follow a sensible diet": "odżywiać się racjonalnie",
+        "get enough sleep": "wysypiać się",
+        "get stressed": "zestresować się, zdenerwować się",
+        "give up smoking": "rzucić palenie",
+        "have regular check-ups": "przechodzić okresowe badania lekarskie",
+        "improve your memory": "poprawiać pamięć",
+        "join a gym": "zapisać się na siłownię",
+        "lead a healthy lifestyle": "prowadzić zdrowy tryb życia",
+        "lose weight": "schudnąć",
+        mealtimes: "pory posiłków",
+        "prevent diseases": "zapobiegać chorobom",
+        "put on weight": "przybrać na wadze, przytyć",
+        "take a nap": "zdrzemnąć się",
+        "take care of your teeth": "dbać o zęby",
+        "take good care of your teeth": "dbać o zęby",
+        "take the stairs": "chodzić po schodach",
+
+        "feel depressed": "czuć się przygnębionym",
+        "feel fit": "czuć się dobrze",
+        "feel good": "czuć się dobrze",
+        "feel fine": "czuć się dobrze",
+        "feel OK": "czuć się dobrze",
+        "feel terrible": "czuć się okropnie",
+        "feel unwell": "źle się czuć",
+        "not feel well": "źle się czuć",
+        "feel weak": "czuć się słabym",
+        "take it easy": "nie denerwować się",
+        "take things easy": "nie denerwować się",
+        tiredness: "zmęczenie",
+        "well-being": "dobre samopoczucie",
+        "mental well-being": "dobre samopoczucie psychiczne",
+        "physical well-being": "dobre samopoczucie fizyczne",
+
+        ankle: "kostka",
+        arm: "ręka, ramię",
+        back: "plecy",
+        blood: "krew",
+        bone: "kość",
+        bottom: "pupa",
+        bowels: "jelita",
+        brain: "mózg",
+        cell: "komórka",
+        chest: "klatka piersiowa",
+        elbow: "łokieć",
+        foot: "stopa",
+        feet: "stopy",
+        finger: "palec (u ręki)",
+        fist: "pięść",
+        forehead: "czoło",
+        gene: "gen",
+        head: "głowa",
+        heart: "serce",
+        heel: "pięta",
+        hip: "biodro",
+        hormone: "hormon",
+        kidney: "nerka",
+        knee: "kolano",
+        lung: "płuco",
+        muscle: "mięsień",
+        nail: "paznokieć",
+        neck: "szyja",
+        rib: "żebro",
+        shoulder: "ramię",
+        skin: "skóra",
+        skull: "czaszka",
+        spine: "kręgosłup",
+        stomach: "żołądek",
+        thigh: "udo",
+        throat: "gardło",
+        thumb: "kciuk",
+        toe: "palec (u stopy)",
+        tonsil: "migdałek",
+        vein: "żyła",
+        waist: "talia",
+        wrist: "nadgarstek",
+
+        breathe: "oddychać",
+        digest: "trawić",
+        expel: "wydalać",
+        "pump blood": "pompować krew",
+        "remove waste and toxins": "usuwać zanieczyszczenia i toksyny",
+
+        acne: "trądzik",
+        allergy: "alergia",
+        cancer: "rak",
+        "lung cancer": "rak płuc",
+        "breast cancer": "rak piersi",
+        cold: "przeziębienie",
+        condition: "choroba, schorzenie, dolegliwość; stan",
+        "bad condition": "zły stan (zdrowia)",
+        "poor condition": "zły stan (zdrowia)",
+        "chronic condition": "choroba przewlekła",
+        "critical condition": "stan krytyczny",
+        "health condition": "problem ze zdrowiem",
+        "heart condition": "choroba serca",
+        "skin condition": "choroba skóry",
+        coronavirus: "koronawirus",
+        cough: "kaszel",
+        depression: "depresja",
+        diarrhoea: "biegunka",
+        disease: "choroba",
+        "fatal disease": "choroba śmiertelna",
+        "heart disease": "choroba serca",
+        "infectious disease": "choroba zakaźna",
+        epilepsy: "epilepsja, padaczka",
+        "fast pulse": "szybkie tętno",
+        fever: "gorączka",
+        flu: "grypa",
+        "food poisoning": "zatrucie pokarmowe",
+        "hay fever": "katar sienny",
+        headache: "ból głowy",
+        "heart attack": "zawał serca",
+        "heart-related illnesses": "choroby związane z układem krążenia",
+        ill: "chory",
+        illness: "choroba",
+        infected: "zarażony, zakażony",
+        influenza: "grypa",
+        insomnia: "bezsenność",
+        irritated: "podrażniony",
+        "life-threatening": "zagrażający życiu",
+        "minor health problem": "mały, drobny problem zdrowotny",
+        pain: "ból",
+        "chest pain": "ból w klatce piersiowej",
+        "pain in your leg": "ból w nodze",
+        "muscle pain": "ból mięśni",
+        "sharp pain": "ostry ból",
+        painful: "bolesny",
+        pandemic: "pandemia",
+        rash: "wysypka",
+        redness: "zaczerwienienie, rumień",
+        "respiratory problems": "problemy z układem oddechowym",
+        "restless legs syndrome": "zespół niespokojnych nóg",
+        "runny nose": "katar",
+        sick: "chory",
+        sleepiness: "senność",
+        "sore throat": "bolące gardło, ból gardła",
+        "stomach cramp": "skurcz żołądka",
+        stomachache: "ból brzucha",
+        swollen: "spuchnięty",
+        toothache: "ból zęba",
+        "travel sickness": "choroba lokomocyjna",
+        "upset stomach": "problemy z żołądkiem",
+        virus: "wirus",
+
+        "be allergic to sth": "być uczulonym na coś",
+        "be in pain": "cierpieć (ból)",
+        "catch a cold": "przeziębić się",
+        "cough (verb)": "kaszleć",
+        "die of sth": "umrzeć na coś",
+        "feel cold": "odczuwać zimno",
+        "feel chilly": "odczuwać zimno",
+        "feel dizzy": "mieć zawroty głowy",
+        "feel hot": "być rozpalonym",
+        "feel sick": "mieć mdłości",
+        hurt: "boleć",
+        "my arm hurts": "boli mnie ręka",
+        "look sick": "wyglądać na chorego",
+        "lose your eyesight": "stracić wzrok",
+        "have a heart attack": "mieć zawał serca",
+        "have a fever": "mieć gorączkę",
+        "have a high fever": "mieć wysoką gorączkę",
+        "have a high temperature": "mieć wysoką temperaturę",
+        shiver: "mieć dreszcze",
+        sneeze: "kichać",
+        snore: "chrapać",
+        "suffer an injury": "zostać rannym",
+        "suffer from (a disease)": "cierpieć na (chorobę)",
+        "throw up": "wymiotować",
+        tremble: "drżeć, trząść się",
+        vomit: "wymiotować",
+        "water (eyes)": "łzawić",
+
+        "blood pressure": "ciśnienie krwi",
+        "blood test": "badanie krwi",
+        "blood tests": "badania krwi",
+        cream: "maść, krem",
+        crutches: "kule",
+        "cure for sth": "lekarstwo na coś",
+        diagnosis: "diagnoza",
+        drops: "krople",
+        examination: "badanie",
+        "herbal tea": "herbata ziołowa",
+        "in plaster": "w gipsie",
+        injection: "zastrzyk",
+        "medical advice": "porada lekarska",
+        "medical check-up": "wizyta kontrolna u lekarza",
+        medication: "lekarstwo",
+        medicine: "lekarstwo",
+        drug: "lekarstwo",
+        "natural remedy": "naturalny środek, naturalne lekarstwo",
+        operation: "operacja",
+        painkiller: "środek przeciwbólowy",
+        pill: "tabletka",
+        "sleeping pill": "tabletka nasenna",
+        cast: "gips",
+        "plaster cast": "gips",
+        "plastic surgery": "operacja plastyczna",
+        prescription: "recepta",
+        "on prescription": "na receptę",
+        prognosis: "rokowania",
+        "side effects": "skutki uboczne",
+        stethoscope: "stetoskop",
+        surgery: "operacja",
+        thermometer: "termometr",
+        treatment: "leczenie, terapia",
+        vaccination: "szczepienie",
+        vaccine: "szczepionka",
+        vitamin: "witamina",
+        "X-ray": "prześwietlenie",
+
+        "carry out an operation": "przeprowadzić operację",
+        "perform an operation": "przeprowadzić operację",
+        "consult a doctor": "zasięgnąć porady lekarza",
+        "see a doctor": "zasięgnąć porady lekarza",
+        "cure a disease": "wyleczyć chorobę",
+        "cure sb of a disease": "wyleczyć kogoś z choroby",
+        diagnose: "diagnozować",
+        "drink lots of liquids": "pić dużo płynów",
+        "drink lots of fluids": "pić dużo płynów",
+        "examine sb": "zbadać kogoś",
+        "extract a tooth": "wyrwać ząb",
+        "remove a tooth": "usunąć ząb",
+        "get better": "wydobrzeć",
+        "give sb a blood test": "wykonać badanie krwi",
+        "give sb an injection": "zrobić komuś zastrzyk",
+        "go for a check-up": "iść na badania kontrolne",
+        "go to the doctor’s": "iść do lekarza",
+        "have a tooth out": "usunąć ząb",
+        "lie down": "położyć się",
+        "make an appointment with a doctor": "umawiać się na wizytę lekarską",
+        "operate on sb": "operować kogoś",
+        "prescribe a medicine": "przepisać lekarstwo",
+        "put a cast on sth": "założyć gips na coś",
+        "put a plaster cast on sth": "założyć gips na coś",
+        "recover from sth": "wyzdrowieć",
+        "regain your sight": "odzyskać wzrok",
+        "run tests": "przeprowadzić badania",
+        "see patients": "przyjmować pacjentów",
+        "stick a plaster on sth": "przykleić plaster na coś",
+        "put a plaster on sth": "przykleić plaster na coś",
+        "take sb's blood pressure": "mierzyć komuś ciśnienie",
+        "take sb's temperature": "mierzyć komuś temperaturę",
+        treat: "leczyć",
+        "vaccinate against sth": "zaszczepić przeciwko czemuś",
+
+        "accident and emergency department": "ostry dyżur, oddział ratunkowy",
+        "A & E": "ostry dyżur, oddział ratunkowy",
+        chemist: "farmaceuta, farmaceutka",
+        "general practitioner": "lekarz rodzinny, lekarka rodzinna",
+        GP: "lekarz rodzinny, lekarka rodzinna",
+        "health care": "ochrona zdrowia",
+        "public health care": "publiczny system opieki zdrowotnej",
+        "health centre": "przychodnia, ośrodek zdrowia",
+        hospital: "szpital",
+        "hospital ward": "oddział szpitalny",
+        optician: "optyk, optyczka",
+        paramedic: "ratownik medyczny, ratowniczka medyczna",
+        pharmacist: "farmaceuta, farmaceutka",
+        consultant: "lekarz specjalista, lekarka specjalistka",
+        "surgery (doctor’s office)": "gabinet lekarski",
+        "waiting room": "poczekalnia",
+
+        "accessible toilet": "toaleta dla osób niepełnosprawnych",
+        braille: "alfabet Braille'a",
+        blind: "niewidomy",
+        deaf: "niesłyszący",
+        disability: "niepełnosprawność",
+        disabled: "niepełnosprawny",
+        "guide dog": "pies przewodnik",
+        "hearing aid": "aparat słuchowy",
+        "short-sighted": "krótkowzroczny",
+        "sign language": "język migowy",
+        "speech disorder": "zaburzenie mowy",
+        "speech-impaired": "z zaburzeniem mowy",
+        "visually impaired": "niedowidzący",
+        wheelchair: "wózek inwalidzki",
+        "wheelchair user": "osoba poruszająca się na wózku inwalidzkim",
+
+        addict: "osoba uzależniona",
+        addiction: "uzależnienie",
+        "addictive substance": "substancja uzależniająca",
+        "be addicted to sth": "być od czegoś uzależnionym",
+        "get addicted to sth": "uzależnić się od czegoś",
+        "be in therapy": "przechodzić terapię",
+        caffeine: "kofeina",
+        drugs: "narkotyki",
+        sober: "trzeźwy",
+        "take an overdose": "przedawkować",
+
+        "accident victim": "ofiara wypadku",
+        bleed: "krwawić",
+        blister: "pęcherz, bąbel",
+        broken: "złamany",
+        bruise: "siniak",
+        burn: "oparzyć; oparzenie",
+        burnt: "poparzony",
+        casualty: "ofiara",
+        choke: "krztusić się, dławić się",
+        cut: "skaleczenie",
+        faint: "zemdleć",
+        injured: "kontuzjowany, ranny",
+        injury: "uraz, obrażenie, kontuzja",
+        "minor injury": "niewielkie obrażenie",
+        "insect bite": "ukąszenie owada",
+        "lose consciousness": "stracić przytomność",
+        scratch: "zadrapać; zadrapanie",
+        sprain: "zwichnąć, skręcić",
+        "sprained wrist": "skręcony nadgarstek",
+        "twisted ankle": "zwichnięta kostka",
+        unconscious: "nieprzytomny",
+        wound: "rana",
+        "open wound": "otwarta rana",
+        wounded: "ranny",
+        bandage: "bandaż",
+        "put a bandage on sth": "zabandażować coś",
+        "clean a wound": "oczyścić ranę",
+        "first aid": "pierwsza pomoc",
+        "first aid kit": "apteczka",
+        "ice pack": "kompres lodowy",
+        "mouth to mouth": "oddychanie metodą usta–usta",
+        oxygen: "tlen",
+        plaster: "plaster",
+        pressure: "nacisk",
+        "reassure sb": "uspokoić kogoś",
+        "take sb’s pulse": "zmierzyć komuś puls",
+        "check sb’s pulse": "zmierzyć komuś puls",
+      };
+
+      const words = Object.entries(tab1);
+      const STORAGE_KEY = "doneWords";
+
+      const engWord = document.getElementById("engWord");
+      const plWord = document.getElementById("plWord");
+      const answer = document.getElementById("answer");
+      const counter = document.getElementById("counter");
+
+      const hideOnType = document.getElementById("hideOnType");
+      const hideAlways = document.getElementById("hideAlways");
+      const holdShow = document.getElementById("holdShow");
+
+      let index = 0;
+      let done = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      let forceShow = false;
+
+      /* ===== VISIBILITY ===== */
+      function updateEngVisibility() {
+        if (forceShow) {
+          engWord.style.opacity = "0.9";
+          return;
+        }
+
+        if (hideAlways.checked) {
+          engWord.style.opacity = "0";
+          return;
+        }
+
+        if (hideOnType.checked && answer.value.length > 0) {
+          engWord.style.opacity = "0";
+        } else {
+          engWord.style.opacity = "0.5";
+        }
+      }
+
+      /* ===== LOGIC ===== */
+      function normalize(s) {
+        return s.toLowerCase().replace(/[^a-z]/g, "");
+      }
+
+      function levenshtein(a, b) {
+        const d = [...Array(a.length + 1)].map(() =>
+          Array(b.length + 1).fill(0),
+        );
+        for (let i = 0; i <= a.length; i++) d[i][0] = i;
+        for (let j = 0; j <= b.length; j++) d[0][j] = j;
+        for (let i = 1; i <= a.length; i++)
+          for (let j = 1; j <= b.length; j++)
+            d[i][j] = Math.min(
+              d[i - 1][j] + 1,
+              d[i][j - 1] + 1,
+              d[i - 1][j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1),
+            );
+        return d[a.length][b.length];
+      }
+
+      function loadWord() {
+        while (index < words.length && done.includes(words[index][0])) index++;
+
+        if (index >= words.length) {
+          engWord.innerText = "DONE";
+          plWord.innerText = "🎉 Wszystkie zaliczone";
+          answer.style.display = "none";
+          return;
+        }
+
+        engWord.innerText = words[index][0];
+        plWord.innerText = words[index][1];
+        counter.innerText = `${done.length} / ${words.length}`;
+        answer.value = "";
+        updateEngVisibility();
+        answer.focus();
+      }
+
+      answer.addEventListener("input", updateEngVisibility);
+
+      answer.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const u = normalize(answer.value);
+          const c = normalize(words[index][0]);
+          if (levenshtein(u, c) <= 1) {
+            done.push(words[index][0]);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(done));
+            index++;
+            loadWord();
+          } else {
+            answer.classList.add("is-invalid");
+            setTimeout(() => answer.classList.remove("is-invalid"), 300);
+          }
+        }
+      });
+
+      /* ===== HOLD BUTTON ===== */
+      holdShow.onmousedown = () => {
+        forceShow = true;
+        updateEngVisibility();
+      };
+
+      holdShow.onmouseup = holdShow.onmouseleave = () => {
+        forceShow = false;
+        updateEngVisibility();
+      };
+
+      document.getElementById("resetBtn").onclick = () => {
+        if (confirm("Resetować wszystkie słówka?")) {
+          localStorage.removeItem(STORAGE_KEY);
+          done = [];
+          index = 0;
+          loadWord();
+        }
+      };
+
+      loadWord();
+    </script>
+  </body>
+</html>
